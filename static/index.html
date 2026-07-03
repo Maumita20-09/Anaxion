@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Governance Gateway</title>
+  <meta name="description" content="POC AI governance gateway with Sentinel, Shield, Vault, Lens, Forge, Compass, and safe LLM output." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.v2.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════ HEADER -->
+<header class="app-header">
+  <div class="header-left">
+    <div class="logo">
+      <svg class="logo-icon" viewBox="0 0 32 32" fill="none">
+        <path d="M16 2L4 8v8c0 7.18 5.16 13.9 12 15.93C22.84 29.9 28 23.18 28 16V8L16 2z" fill="url(#shieldGrad)"/>
+        <path d="M12 16l3 3 5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <defs>
+          <linearGradient id="shieldGrad" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6366f1"/>
+            <stop offset="100%" stop-color="#06b6d4"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <span class="logo-text">Anaxion<span class="logo-accent">AI</span></span>
+      <span class="logo-badge">GATEWAY</span>
+    </div>
+  </div>
+
+  <div class="header-center">
+    <div class="status-indicator" id="wsStatus">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Connecting…</span>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div class="metric-chip" id="cpuChip">
+      <span class="metric-label">CPU</span>
+      <span class="metric-value" id="cpuVal">–</span>
+    </div>
+    <div class="metric-chip" id="memChip">
+      <span class="metric-label">MEM</span>
+      <span class="metric-value" id="memVal">–</span>
+    </div>
+    <div class="metric-chip risk-chip" id="riskChip">
+      <span class="metric-label">RISK</span>
+      <span class="metric-value" id="riskVal">–</span>
+    </div>
+    <div class="metric-chip sessions-chip">
+      <span class="metric-label">SESSIONS</span>
+      <span class="metric-value" id="sessionCount">0</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════ LAYOUT -->
+<div class="app-layout">
+
+  <!-- ── Sidebar ──────────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-view="dashboard" id="nav-dashboard">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 8a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1v-4zm8-8a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V4zm0 8a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-view="history" id="nav-history">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
+        <span>History</span>
+      </button>
+      <button class="nav-item" data-view="audit" id="nav-audit">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+        <span>Audit Log</span>
+      </button>
+      <button class="nav-item" data-view="model" id="nav-model">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"/><path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z"/></svg>
+        <span>ML Model</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-stats">
+      <div class="stat-row"><span>Entities Found</span><strong id="sbEntities">0</strong></div>
+      <div class="stat-row"><span>Tokens Created</span><strong id="sbTokens">0</strong></div>
+      <div class="stat-row"><span>Feedbacks</span><strong id="sbFeedback">0</strong></div>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ──────────────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- ════ DASHBOARD VIEW ═══════════════════════════════════════ -->
+    <div class="view active" id="view-dashboard">
+
+      <!-- Prompt Input -->
+      <section class="input-section glass-card">
+        <div class="input-header">
+          <h2 class="section-title">
+            <span class="title-icon">G</span> Submit Prompt to AI Governance Gateway
+          </h2>
+          <div class="input-badges">
+            <span class="badge badge-regex">Regex</span>
+            <span class="badge badge-spacy">spaCy NLP</span>
+            <span class="badge badge-semantic">Semantic AI</span>
+            <span class="badge badge-gemini">Gemini</span>
+          </div>
+        </div>
+        <div class="textarea-wrapper">
+          <textarea id="promptInput" placeholder="Enter your prompt here… e.g. 'Please send the report to john.doe@company.com — Project Falcon is on track. Contact +1-555-123-4567 for details.'"></textarea>
+          <div class="textarea-meta">
+            <span id="charCount">0 chars</span>
+            <span id="wordCount">0 words</span>
+          </div>
+        </div>
+        <div class="input-footer">
+          <button class="btn-primary" id="submitBtn" onclick="submitPrompt()">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z" clip-rule="evenodd"/></svg>
+            Run Governance Flow
+          </button>
+          <button class="btn-ghost" onclick="clearAll()">Clear</button>
+          <div class="processing-indicator hidden" id="processingIndicator">
+            <div class="spinner"></div>
+            <span id="processingLabel">Initializing pipeline…</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="capability-section glass-card">
+        <div class="capability-header">
+          <h2 class="section-title">
+            <span class="title-icon">C</span> AI Control Plane Capabilities
+          </h2>
+          <span class="capability-state">Operational</span>
+        </div>
+        <div class="capability-table">
+          <div class="capability-row">
+            <span class="capability-num">01</span>
+            <span class="capability-name">AI Firewall</span>
+            <span class="capability-purpose">Real-time protection at the AI perimeter</span>
+          </div>
+          <div class="capability-row">
+            <span class="capability-num">02</span>
+            <span class="capability-name">AI SOC</span>
+            <span class="capability-purpose">Continuous monitoring of AI operations</span>
+          </div>
+          <div class="capability-row">
+            <span class="capability-num">03</span>
+            <span class="capability-name">Compliance Engine</span>
+            <span class="capability-purpose">Automated regulatory alignment and enforcement</span>
+          </div>
+          <div class="capability-row">
+            <span class="capability-num">04</span>
+            <span class="capability-name">Audit Platform</span>
+            <span class="capability-purpose">Traceability across every AI interaction</span>
+          </div>
+          <div class="capability-row">
+            <span class="capability-num">05</span>
+            <span class="capability-name">Hallucination Detection</span>
+            <span class="capability-purpose">Reliability scoring on every model output</span>
+          </div>
+          <div class="capability-row">
+            <span class="capability-num">06</span>
+            <span class="capability-name">Risk Scoring</span>
+            <span class="capability-purpose">Quantitative trust measurement in real time</span>
+          </div>
+          <div class="capability-row">
+            <span class="capability-num">07</span>
+            <span class="capability-name">Explainability Engine</span>
+            <span class="capability-purpose">Transparent reasoning for every decision</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pipeline Grid -->
+      <div class="pipeline-grid">
+
+        <!-- Left: Panels -->
+        <div class="panels-column">
+
+          <!-- Panel 1: Original Prompt -->
+          <div class="panel glass-card" id="panel-original">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-num">01</span> Original Prompt</div>
+              <div class="panel-status idle" id="ps-original">IDLE</div>
+            </div>
+            <div class="panel-body">
+              <div class="panel-content mono placeholder-text" id="pc-original">Awaiting prompt submission…</div>
+            </div>
+          </div>
+
+          <!-- Panel 2: Detected Entities -->
+          <div class="panel glass-card" id="panel-entities">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-num">02</span> Vault Detection Results</div>
+              <div class="panel-status idle" id="ps-entities">IDLE</div>
+            </div>
+            <div class="panel-body">
+              <div id="pc-entities" class="entity-grid">
+                <div class="placeholder-text">Entity detection results will appear here…</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 3: Token Mapping -->
+          <div class="panel glass-card" id="panel-tokens">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-num">03</span> Token Mapping Table</div>
+              <div class="panel-status idle" id="ps-tokens">IDLE</div>
+            </div>
+            <div class="panel-body no-pad">
+              <div id="pc-tokens">
+                <div class="placeholder-text pad">Token map will appear here after tokenization…</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 4: Protected Prompt -->
+          <div class="panel glass-card" id="panel-protected">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-num">04</span> Vaulted Prompt</div>
+              <div class="panel-status idle" id="ps-protected">IDLE</div>
+            </div>
+            <div class="panel-body">
+              <div class="panel-content mono placeholder-text" id="pc-protected">Tokenized prompt will appear here…</div>
+            </div>
+          </div>
+
+          <!-- Panel 5: Sent to LLM -->
+          <div class="panel glass-card" id="panel-sent">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-num">05</span> Vaulted Prompt Sent to LLM</div>
+              <div class="panel-status idle" id="ps-sent">IDLE</div>
+            </div>
+            <div class="panel-body">
+              <div class="panel-content mono placeholder-text" id="pc-sent">Will display the exact vaulted prompt sent to the LLM...</div>
+            </div>
+          </div>
+
+          <!-- Panel 6: Raw LLM Response -->
+          <div class="panel glass-card" id="panel-raw">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-num">06</span> Raw LLM Response</div>
+              <div class="panel-status idle" id="ps-raw">IDLE</div>
+            </div>
+            <div class="panel-body">
+              <div class="panel-content mono placeholder-text" id="pc-raw">Raw response (with tokens) will appear here…</div>
+            </div>
+          </div>
+
+          <!-- Panel 7: Restoration -->
+          <div class="panel glass-card" id="panel-restore">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-num">07</span> Token Restoration Process</div>
+              <div class="panel-status idle" id="ps-restore">IDLE</div>
+            </div>
+            <div class="panel-body">
+              <div id="pc-restore">
+                <div class="restore-before">
+                  <div class="restore-label">Before</div>
+                  <div class="mono placeholder-text" id="restore-before-text">Awaiting restoration…</div>
+                </div>
+                <div class="restore-arrow">↓</div>
+                <div class="restore-after">
+                  <div class="restore-label">After</div>
+                  <div class="mono" id="restore-after-text"></div>
+                </div>
+                <div id="restore-steps"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 8: Final Response -->
+          <div class="panel glass-card final-panel" id="panel-final">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-num">08</span> Final Response</div>
+              <div class="panel-status idle" id="ps-final">IDLE</div>
+            </div>
+            <div class="panel-body">
+              <div class="panel-content placeholder-text" id="pc-final">Final restored response will appear here…</div>
+            </div>
+            <!-- Feedback widget -->
+            <div class="feedback-widget hidden" id="feedbackWidget">
+              <div class="feedback-question">Was all sensitive data correctly detected?</div>
+              <div class="feedback-btns">
+                <button class="btn-feedback-ok" id="feedbackOkBtn">✓ Detection Correct</button>
+                <button class="btn-feedback-miss" id="feedbackMissBtn">✗ Missed Sensitive Data</button>
+              </div>
+              <div class="feedback-form hidden" id="feedbackForm">
+                <input type="text" id="missedText" placeholder="Paste the missed sensitive text here…" class="feedback-input" />
+                <select id="missedType" class="feedback-select">
+                  <option value="PERSON">PERSON</option>
+                  <option value="EMAIL">EMAIL</option>
+                  <option value="PHONE">PHONE</option>
+                  <option value="ADDRESS">ADDRESS</option>
+                  <option value="ACCOUNT">ACCOUNT</option>
+                  <option value="PROJECT">PROJECT</option>
+                  <option value="COMPANY">COMPANY</option>
+                  <option value="API_KEY">API_KEY</option>
+                  <option value="SECRET">SECRET</option>
+                  <option value="DATE">DATE</option>
+                  <option value="SSN">SSN</option>
+                  <option value="CREDIT_CARD">CREDIT_CARD</option>
+                  <option value="OTHER">OTHER</option>
+                </select>
+                <button class="btn-primary small" onclick="submitFeedback()">Submit Correction</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right: Live Pipeline Timeline -->
+        <aside class="timeline-column">
+          <div class="glass-card timeline-card">
+            <div class="timeline-title">Live Execution Pipeline</div>
+            <div class="timeline-list" id="timelineList">
+              <div class="tl-item" id="tl-prompt">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">Prompt Received</div>
+                  <div class="tl-desc">Awaiting input…</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-regex">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">Regex Detection</div>
+                  <div class="tl-desc">Layer 1</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-spacy">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">spaCy NER</div>
+                  <div class="tl-desc">Layer 2</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-semantic">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">Semantic Similarity</div>
+                  <div class="tl-desc">Layer 3</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-ml">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">ML Classification</div>
+                  <div class="tl-desc">scikit-learn</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-llm-detect">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">Pre-LLM Check</div>
+                  <div class="tl-desc">No raw LLM discovery</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-merge">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">Entity Merge</div>
+                  <div class="tl-desc">All layers unified</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-tokenize">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">Vault Tokenization</div>
+                  <div class="tl-desc">Mask before LLM</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-send">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">Sent to Gemini</div>
+                  <div class="tl-desc">Protected prompt</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-raw">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">Raw Response</div>
+                  <div class="tl-desc">Awaiting LLM</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-restore">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">Token Restoration</div>
+                  <div class="tl-desc">Reverse mapping</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-final">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">Final Response</div>
+                  <div class="tl-desc">Delivered</div>
+                </div>
+              </div>
+              <div class="tl-connector"></div>
+              <div class="tl-item" id="tl-audit">
+                <div class="tl-dot idle"></div>
+                <div class="tl-content">
+                  <div class="tl-step">Compass Audit</div>
+                  <div class="tl-desc">Evidence saved</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Event Feed -->
+          <div class="glass-card event-feed-card">
+            <div class="timeline-title">Live Event Feed</div>
+            <div class="event-feed" id="eventFeed">
+              <div class="event-item idle-msg">Waiting for pipeline activity…</div>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+
+    <!-- ════ HISTORY VIEW ════════════════════════════════════════ -->
+    <div class="view" id="view-history">
+      <div class="view-header">
+        <h2 class="view-title">Session History</h2>
+        <button class="btn-ghost small" onclick="loadHistory()">↻ Refresh</button>
+      </div>
+      <div class="glass-card">
+        <table class="data-table" id="historyTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Timestamp</th>
+              <th>Original Prompt (preview)</th>
+              <th>Entities</th>
+              <th>Tokens</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="7" class="empty-row">No sessions yet. Submit a prompt to begin.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Session Detail Modal -->
+      <div class="modal-overlay hidden" id="sessionModal">
+        <div class="modal glass-card">
+          <div class="modal-header">
+            <h3 id="modalTitle">Session Detail</h3>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+          </div>
+          <div class="modal-body" id="modalBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ AUDIT LOG VIEW ══════════════════════════════════════ -->
+    <div class="view" id="view-audit">
+      <div class="view-header">
+        <h2 class="view-title">Audit Log Explorer</h2>
+        <button class="btn-ghost small" onclick="loadAudit()">↻ Refresh</button>
+      </div>
+      <div class="glass-card">
+        <table class="data-table" id="auditTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Session</th>
+              <th>Event Type</th>
+              <th>Payload Preview</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="auditBody">
+            <tr><td colspan="5" class="empty-row">No audit entries yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ════ MODEL VIEW ══════════════════════════════════════════ -->
+    <div class="view" id="view-model">
+      <div class="view-header">
+        <h2 class="view-title">ML Model Management</h2>
+      </div>
+
+      <div class="model-grid">
+        <div class="glass-card model-card">
+          <h3 class="card-title">Retrain Privacy Classifier</h3>
+          <p class="card-desc">Merges seed data with user feedback and retrains the scikit-learn entity classifier. Results are applied immediately.</p>
+          <button class="btn-primary retrain-btn" id="retrainBtn" onclick="triggerRetrain()">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
+            Retrain Privacy Model
+          </button>
+          <div class="retrain-status hidden" id="retrainStatus">
+            <div class="spinner"></div>
+            <span>Retraining in progress…</span>
+          </div>
+        </div>
+
+        <div class="glass-card model-card metrics-card" id="metricsCard">
+          <h3 class="card-title">Model Performance Metrics</h3>
+          <div class="metrics-grid" id="metricsGrid">
+            <div class="metric-box">
+              <div class="metric-box-val" id="m-accuracy">–</div>
+              <div class="metric-box-label">Accuracy</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-val" id="m-precision">–</div>
+              <div class="metric-box-label">Precision</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-val" id="m-recall">–</div>
+              <div class="metric-box-label">Recall</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-val" id="m-f1">–</div>
+              <div class="metric-box-label">F1 Score</div>
+            </div>
+          </div>
+          <div class="model-meta" id="modelMeta">Run retraining to see metrics</div>
+          <pre class="report-box hidden" id="reportBox"></pre>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ─── Toast Notification ─── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ─── Scripts ─── -->
+<script src="/js/pipeline.v2.js"></script>
+<script src="/js/panels.v2.js"></script>
+<script src="/js/feedback.v2.js"></script>
+<script src="/js/history.v2.js"></script>
+<script src="/js/app.v2.js"></script>
+
+</body>
+</html>

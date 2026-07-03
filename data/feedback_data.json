@@ -1,0 +1,12 @@
+[
+  {
+    "missed_text": "demoSecret123",
+    "entity_type": "SECRET",
+    "timestamp": "2026-07-03T19:48:55.781420"
+  },
+  {
+    "missed_text": "jwt-secret-demo",
+    "entity_type": "SECRET",
+    "timestamp": "2026-07-03T19:49:15.520391"
+  }
+]
